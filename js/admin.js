@@ -952,6 +952,7 @@ async function carregarListaAdmins() {
             (a.ativo
               ? '<button class="btn btn-outline" onclick="handleAdminDesativar(\'' + a.id + '\', \'' + (a.nome || '') + '\')" style="font-size:12px;padding:6px 12px;color:#D32F2F;border-color:#D32F2F">Desativar</button>'
               : '<button class="btn btn-outline" onclick="handleAdminAtivar(\'' + a.id + '\')" style="font-size:12px;padding:6px 12px;color:#388E3C;border-color:#388E3C">Ativar</button>') +
+            '<button class="btn btn-outline" onclick="handleAdminTrocarSenha(\'' + (a.nome || '').replace(/\'/g, '') + '\', \'' + (a.email || '') + '\')" style="font-size:12px;padding:6px 12px;color:#1565C0;border-color:#1565C0">🔑 Trocar Senha</button>' +
             '<button class="btn btn-outline" onclick="handleAdminExcluir(\'' + a.id + '\', \'' + (a.nome || '').replace(/\'/g, '') + '\', \'' + (a.email || '') + '\')" style="font-size:12px;padding:6px 12px;color:#B71C1C;border-color:#B71C1C;background:#FFEBEE">🗑️ Excluir</button>' +
           '</div>' +
         '</div>';
@@ -990,19 +991,18 @@ async function handleAdminCadastrarNovo() {
     var { data: existente } = await sb.from('admin_usuarios').select('id').or('cpf.eq.' + documento + ',email.eq.' + email).maybeSingle();
     if (existente) { errEl.textContent = 'Este CPF/CNPJ ou E-mail já é administrador.'; errEl.classList.remove('hidden'); btn.disabled = false; btn.textContent = 'CADASTRAR ADMIN'; return; }
 
-    var { error: authErr } = await sb.auth.signUp({ email: email, password: senha });
-    if (authErr) {
-      var msg = authErr.message || '';
-      if (msg.includes('already') || msg.includes('registered') || msg.includes('exists')) {
-        okEl.textContent = 'Conta Auth já existe para este email. Inserindo como admin...';
-        okEl.classList.remove('hidden');
+    var { error: credErr } = await sb.rpc('admin_definir_credencial', { p_email: email, p_senha: senha });
+    if (credErr) {
+      var credMsg = credErr.message || '';
+      if (credMsg.includes('Could not find') || credMsg.includes('PGRST202')) {
+        errEl.innerHTML = '<b>Função de credencial não encontrada no Supabase.</b><br>Execute o script <code>sql/definir_senha_admin.sql</code> no <b>SQL Editor</b> do Supabase para liberar o cadastro de administradores.';
       } else {
-        errEl.textContent = 'Erro ao criar conta Auth: ' + msg;
-        errEl.classList.remove('hidden');
-        btn.disabled = false;
-        btn.textContent = 'CADASTRAR ADMIN';
-        return;
+        errEl.textContent = 'Erro ao definir a senha do administrador: ' + credMsg;
       }
+      errEl.classList.remove('hidden');
+      btn.disabled = false;
+      btn.textContent = 'CADASTRAR ADMIN';
+      return;
     }
 
     var { error: insertErr } = await sb.from('admin_usuarios').insert({
@@ -1062,6 +1062,38 @@ async function handleAdminAtivar(id) {
     if (error) { alert('Erro: ' + error.message); return; }
     await carregarListaAdmins();
   } catch (e) { alert('Erro ao ativar.'); }
+}
+
+async function handleAdminTrocarSenha(nome, email) {
+  if (!email) { alert('Este administrador não possui e-mail cadastrado. Não é possível definir a senha.'); return; }
+
+  var senha = prompt('Nova senha para "' + nome + '" (mínimo 6 caracteres):');
+  if (senha === null) return;
+  if (senha.length < 6) { alert('A senha deve ter pelo menos 6 caracteres.'); return; }
+
+  var confirma = prompt('Confirme a nova senha de "' + nome + '":');
+  if (confirma === null) return;
+  if (senha !== confirma) { alert('As senhas não conferem.'); return; }
+
+  try {
+    var sb = getSupabase();
+    if (!sb) { alert('Erro de conexão.'); return; }
+
+    var { error } = await sb.rpc('admin_definir_credencial', { p_email: email, p_senha: senha });
+    if (error) {
+      var msg = error.message || '';
+      if (msg.includes('Could not find') || msg.includes('PGRST202')) {
+        alert('Função admin_definir_credencial não encontrada no Supabase.\nExecute o script sql/definir_senha_admin.sql no SQL Editor.');
+      } else {
+        alert('Erro ao trocar senha: ' + msg);
+      }
+      return;
+    }
+
+    alert('Senha de "' + nome + '" alterada com sucesso.');
+  } catch (e) {
+    alert('Erro ao trocar senha. Tente novamente.');
+  }
 }
 
 async function handleAdminExcluir(id, nome, email) {

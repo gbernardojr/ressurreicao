@@ -1,5 +1,6 @@
 const express = require('express');
 const fb = require('./database/firebird');
+const config = require('./config');
 
 const DIA_NOMES = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
@@ -118,6 +119,10 @@ const start = (port) => {
 
 module.exports = { start };
 
+const devBanner = config.development
+  ? '<div class="dev-banner">🚫 MODO DE DESENVOLVIMENTO — sincronização desativada</div>'
+  : '';
+
 const html = `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -151,6 +156,7 @@ td.actions { white-space: nowrap; }
 .badge-active { background: #e8f5e9; color: #2e7d32; }
 .badge-inactive { background: #fbe9e7; color: #c62828; }
 .empty { text-align: center; padding: 40px 20px; color: #999; }
+.dev-banner { background: #fff3cd; color: #856404; border: 1px solid #ffe08a; border-radius: 6px; padding: 12px 16px; margin-bottom: 20px; font-size: .9rem; font-weight: 600; }
 .error-msg { background: #fbe9e7; color: #c62828; padding: 10px 16px; border-radius: 6px; margin-bottom: 16px; font-size: .9rem; }
 .success-msg { background: #e8f5e9; color: #2e7d32; padding: 10px 16px; border-radius: 6px; margin-bottom: 16px; font-size: .9rem; }
 .inline-edit { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
@@ -165,6 +171,7 @@ td.actions { white-space: nowrap; }
 </head>
 <body>
 <div class="container">
+  ${devBanner}
   <h1>Agendamento da Sincronização</h1>
   <p class="subtitle">Configure os dias e horários para sincronização Firebird &rarr; Supabase</p>
 

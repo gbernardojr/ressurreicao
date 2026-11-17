@@ -14,6 +14,16 @@ const {
   logSync,
   getClientesByCodigo
 } = require('../database/supabase');
+const config = require('../config');
+
+const SYNC_BLOCKED_MESSAGE =
+  'MODO DE DESENVOLVIMENTO ATIVO: sincronizacao bloqueada. Nenhum dado do Supabase foi alterado. Defina DEVELOPMENT=false no .env para sincronizar.';
+
+const isSyncBlocked = () => {
+  if (!config.development) return false;
+  console.warn(`🚫 ${SYNC_BLOCKED_MESSAGE}`);
+  return true;
+};
 
 const FULL_SYNC_INTERVAL_HOURS = 24;
 
@@ -39,6 +49,7 @@ const shouldRunFullSync = async () => {
 };
 
 const syncClientes = async (isFullSync = true) => {
+  if (isSyncBlocked()) return { success: false, blocked: true, count: 0, isFullSync };
   console.log('\n📥 Sincronizando Clientes...');
   const startTime = Date.now();
   const dataInicio = new Date().toISOString();
@@ -79,6 +90,7 @@ const syncClientes = async (isFullSync = true) => {
 };
 
 const syncMensalidades = async (isFullSync = true) => {
+  if (isSyncBlocked()) return { success: false, blocked: true, count: 0, isFullSync };
   console.log('\n📥 Sincronizando Mensalidades...');
   const startTime = Date.now();
   const dataInicio = new Date().toISOString();
@@ -179,6 +191,7 @@ const syncMensalidades = async (isFullSync = true) => {
 };
 
 const syncConfigBanco = async () => {
+  if (isSyncBlocked()) return { success: false, blocked: true };
   console.log('\n📥 Sincronizando Configurações do Banco...');
   const dataInicio = new Date().toISOString();
   
@@ -221,6 +234,7 @@ const syncConfigBanco = async () => {
 };
 
 const runFullSync = async () => {
+  if (isSyncBlocked()) return [];
   console.log('\n========================================');
   console.log('🚀 INICIANDO SINCRONIZAÇÃO COMPLETA');
   console.log('========================================');
@@ -264,6 +278,7 @@ const runFullSync = async () => {
 };
 
 const runIncrementalSync = async () => {
+  if (isSyncBlocked()) return [];
   console.log('\n========================================');
   console.log('🔄 SINCRONIZAÇÃO INCREMENTAL');
   console.log('========================================');
@@ -292,6 +307,7 @@ const runIncrementalSync = async () => {
 };
 
 const syncFalecidos = async (isFullSync = true) => {
+  if (isSyncBlocked()) return { success: false, blocked: true, count: 0, isFullSync };
   console.log('\n📥 Sincronizando Falecidos...');
   const startTime = Date.now();
   const dataInicio = new Date().toISOString();
@@ -461,5 +477,6 @@ module.exports = {
   syncConfigBanco,
   syncFalecidos,
   runFullSync,
-  runIncrementalSync
+  runIncrementalSync,
+  isSyncBlocked
 };

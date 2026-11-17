@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ressurricao-v11';
+const CACHE_NAME = 'ressurricao-v13';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

@@ -9,6 +9,7 @@ const config = require('./config');
 let isRunning = false;
 
 const runSync = async () => {
+  if (sync.isSyncBlocked()) return;
   if (isRunning) {
     console.log('⏳ Sincronização já em andamento, aguardando...');
     return;
@@ -63,6 +64,12 @@ const start = async () => {
   console.log('🔄 SERVIÇO DE SINCRONIZAÇÃO');
   console.log('   Firebird → Supabase');
   console.log('========================================\n');
+
+  if (config.development) {
+    console.log('🚫 MODO DE DESENVOLVIMENTO (DEVELOPMENT=true)');
+    console.log('   Sincronização desativada: nenhum dado será enviado ao Supabase.');
+    console.log('   Para ativar, defina DEVELOPMENT=false no .env.\n');
+  }
   
   // Testar conexões
   console.log('🔌 Testando conexões...\n');
@@ -75,12 +82,16 @@ const start = async () => {
     process.exit(1);
   }
   
-  // Primeira sincronização
-  console.log('\n🚀 Executando primeira sincronização...\n');
-  await runSync();
-  
-  // Agendar sincronizações periódicas
-  await startScheduledSync();
+  if (config.development) {
+    console.log('\n⏸️  Primeira sincronização e agendamentos ignorados no modo de desenvolvimento.\n');
+  } else {
+    // Primeira sincronização
+    console.log('\n🚀 Executando primeira sincronização...\n');
+    await runSync();
+
+    // Agendar sincronizações periódicas
+    await startScheduledSync();
+  }
   
   // Iniciar interface web
   server.start(config.api.port);

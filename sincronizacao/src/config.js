@@ -1,5 +1,12 @@
 require('dotenv').config();
 
+// Sem valor definido, opera em desenvolvimento: a sincronização fica bloqueada.
+const isDevelopment = (value) => {
+  const normalized = String(value ?? '').trim().toLowerCase();
+  if (normalized === '') return true;
+  return !['false', '0', 'nao', 'não', 'production', 'prod'].includes(normalized);
+};
+
 module.exports = {
   firebird: {
     host: process.env.FIREBIRD_HOST || 'localhost',
@@ -19,5 +26,6 @@ module.exports = {
   sync: {
     intervalMinutes: parseInt(process.env.SYNC_INTERVAL || '30'),
     batchSize: parseInt(process.env.SYNC_BATCH_SIZE || '100')
-  }
+  },
+  development: isDevelopment(process.env.DEVELOPMENT)
 };
