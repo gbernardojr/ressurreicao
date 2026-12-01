@@ -8,6 +8,7 @@
 !/manifest.json
 !/sw.js
 !/vercel.json
+!/.vercelignore
 !/script.sql
 !/sql
 !/admin-criar-contas.html
@@ -28,3 +29,16 @@
 !/sincronizacao/manual-sync.js
 !/sincronizacao/sincronizar-manualmente.bat
 
+!/sincronizacao-desktop
+/sincronizacao-desktop/*
+!/sincronizacao-desktop/.gitignore
+!/sincronizacao-desktop/package.json
+!/sincronizacao-desktop/package-lock.json
+!/sincronizacao-desktop/README.md
+!/sincronizacao-desktop/src
+!/sincronizacao-desktop/src/**
+
+!/.github
+/.github/*
+!/.github/workflows
+!/.github/workflows/**

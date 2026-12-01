@@ -1,0 +1,56 @@
+name: Build and publish synchronization executable
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: sincronizacao-desktop/package-lock.json
+
+      - name: Verify release tag
+        shell: pwsh
+        working-directory: sincronizacao-desktop
+        run: |
+          $packageVersion = (Get-Content package.json | ConvertFrom-Json).version
+          $tagVersion = "${{ github.ref_name }}".TrimStart([char]'v')
+          if ($packageVersion -ne $tagVersion) {
+            throw "Release tag v$tagVersion does not match package version $packageVersion"
+          }
+
+      - name: Install dependencies
+        working-directory: sincronizacao-desktop
+        run: npm ci
+
+      - name: Build Windows executable
+        working-directory: sincronizacao-desktop
+        run: npm run build
+
+      - name: Calculate executable checksum
+        id: checksum
+        shell: pwsh
+        working-directory: sincronizacao-desktop
+        run: |
+          $hash = (Get-FileHash dist/Sincronizacao.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          "sha256=$hash" >> $env:GITHUB_OUTPUT
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Sincronizador ${{ github.ref_name }}
+          body: "SHA-256: ${{ steps.checksum.outputs.sha256 }}"
+          files: sincronizacao-desktop/dist/Sincronizacao.exe

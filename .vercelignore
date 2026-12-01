@@ -1,0 +1,35 @@
+# Pastas que nao pertencem a PWA
+sincronizacao
+sincronizacao-desktop
+.github
+node_modules
+app
+app_web
+pwa
+docs
+sql
+supabase
+ArquivosRemessa
+Estrutura Banco de Dados
+__pycache__
+.qoder
+.vercel
+
+# Arquivos sensiveis ou grandes
+.env
+*.env
+*.exe
+*.zip
+*.pdf
+*.py
+*.sql
+*.log
+*.md
+*.ps1
+
+# Misc do repositorio
+.gitignore
+package.json
+package-lock.json
+prompts.txt
+nul
