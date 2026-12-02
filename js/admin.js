@@ -273,7 +273,7 @@ function renderAdminMensalidades() {
       '</div>' +
       ((cliente.email || cliente.cpf_cnpj) ?
         '<div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.2)">' +
-          '<button class="btn" onclick="adminCriarContaAuth()" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.4);padding:8px 16px;border-radius:8px;font-size:13px;cursor:pointer;width:100%">&#128273; Criar conta de acesso para este cliente</button>' +
+          '<button class="btn" id="adminCriarContaAuthBtn" onclick="adminCriarContaAuth()" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.4);padding:8px 16px;border-radius:8px;font-size:13px;cursor:pointer;width:100%">&#128273; Criar ou redefinir senha temporária</button>' +
           '<div id="adminContaAuthResult" style="margin-top:8px;font-size:13px"></div>' +
         '</div>' : '') +
     '</div>';
@@ -860,43 +860,70 @@ async function adminCriarContaAuth() {
   var resultEl = document.getElementById('adminContaAuthResult');
   if (!cliente || !resultEl) return;
 
+  if (!confirm('Será definida uma senha temporária para este cliente. Se ele já tiver uma senha, ela será substituída. Deseja continuar?')) return;
+
   var documento = String(cliente.cpf_cnpj == null ? '' : cliente.cpf_cnpj).replace(/\D/g, '');
-  var emailConta = cliente.email || (documento ? documento + '@sememail.com.br' : '');
+  var emailConta = String(cliente.email || '').trim() || (documento ? documento + '@sememail.com.br' : '');
   if (!emailConta) {
-    resultEl.innerHTML = '<span style="color:#FFCDD2">Cliente sem email e sem CPF/CNPJ cadastrado.</span>';
+    resultEl.textContent = 'Cliente sem e-mail e sem CPF/CNPJ cadastrado.';
     return;
   }
-  var loginExibicao = documento ? formatarCpfCnpj(documento) : cliente.email;
+  var loginExibicao = documento ? formatarCpfCnpj(documento) : String(cliente.email || '');
+  loginExibicao = loginExibicao.replace(/[&<>"']/g, function(caractere) {
+    return {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;'
+    }[caractere];
+  });
+  var button = document.getElementById('adminCriarContaAuthBtn');
+  var buttonLabel = button ? button.textContent : '';
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Definindo senha temporária...';
+  }
 
-  resultEl.innerHTML = '<span style="color:#FFF9C4">Criando conta...</span>';
+  resultEl.textContent = 'Definindo senha temporária...';
 
   try {
     var sb = getSupabase();
-    if (!sb) { resultEl.innerHTML = '<span style="color:#FFCDD2">Erro de conexão.</span>'; return; }
+    if (!sb) throw new Error('Erro de conexão com o Supabase.');
 
-    var tempSenha = 'Ress@' + new Date().getFullYear();
-
-    var auth = await sb.auth.signUp({ email: emailConta, password: tempSenha });
-
-    if (auth.error) {
-      var msg = auth.error.message || '';
-      if (msg.includes('already') || msg.includes('registered') || msg.includes('exists')) {
-        resultEl.innerHTML = '<span style="color:#FFF9C4">Conta já existe para este cliente.<br>Ele pode usar <b>"Esqueci minha senha"</b> para redefinir.</span>';
-      } else {
-        resultEl.innerHTML = '<span style="color:#FFCDD2">Erro: ' + msg + '</span>';
-      }
-      return;
+    var caracteres = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+    var valores = new Uint8Array(12);
+    if (!window.crypto || !window.crypto.getRandomValues) {
+      throw new Error('Não foi possível gerar uma senha temporária segura neste navegador.');
     }
+    window.crypto.getRandomValues(valores);
+    var tempSenha = 'Tmp!' + Array.from(valores, function(valor) {
+      return caracteres[valor % caracteres.length];
+    }).join('');
+
+    var resultado = await sb.rpc('admin_definir_credencial', {
+      p_email: emailConta,
+      p_senha: tempSenha
+    });
+    if (resultado.error) throw resultado.error;
 
     resultEl.innerHTML =
       '<div style="background:rgba(255,255,255,0.15);padding:12px;border-radius:8px;margin-top:4px">' +
-        '<div style="font-weight:700;margin-bottom:8px">&#9989; Conta criada com sucesso!</div>' +
+        '<div style="font-weight:700;margin-bottom:8px">&#9989; Senha temporária definida com sucesso!</div>' +
         '<div><b>Login:</b> ' + loginExibicao + '</div>' +
         '<div><b>Senha temporária:</b> ' + tempSenha + '</div>' +
-        '<div style="margin-top:8px;font-size:12px;opacity:0.8">Informe estes dados ao cliente. Ele pode trocar a senha depois em "Esqueci minha senha".</div>' +
+        '<div style="margin-top:8px;font-size:12px;opacity:0.8">Informe estes dados ao cliente por um canal seguro. Após entrar, ele poderá alterar a senha em Dados pessoais.</div>' +
       '</div>';
   } catch (err) {
-    resultEl.innerHTML = '<span style="color:#FFCDD2">Erro ao conectar.</span>';
+    var mensagem = String(err && err.message ? err.message : err);
+    resultEl.textContent = mensagem.includes('Could not find') || mensagem.includes('PGRST202')
+      ? 'A função de credenciais não está instalada no Supabase. Execute sql/definir_senha_admin.sql no SQL Editor.'
+      : 'Erro ao definir a senha temporária: ' + mensagem;
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = buttonLabel;
+    }
   }
 }
 
@@ -1198,4 +1225,3 @@ async function handleAdminAlterarSenha(e) {
     btn.textContent = 'ALTERAR SENHA';
   }
 }
-
