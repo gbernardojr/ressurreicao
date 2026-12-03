@@ -6,7 +6,7 @@ const { spawn } = require('child_process');
 const { pipeline } = require('stream/promises');
 const { Readable } = require('stream');
 
-const APP_VERSION = require('../../package.json').version;
+const APP_VERSION = require('../package.json').version;
 const REPOSITORY = 'gbernardojr/ressurreicao';
 const EXECUTABLE_NAME = 'Sincronizacao.exe';
 const REQUEST_TIMEOUT_MS = 120000;

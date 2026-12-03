@@ -48,7 +48,9 @@ Ao iniciar, o executável consulta o último GitHub Release deste repositório. 
 
 O mecanismo exige uma conexão com a internet e permissão de escrita na pasta do executável. Se a consulta, o download ou a validação falhar, a versão instalada continua em execução. A troca é feita por um processo auxiliar do Windows após o encerramento do executável atual; a nova instância ignora a checagem uma única vez para não entrar em loop.
 
-Para publicar uma versão, atualize a versão em `package.json` e `package-lock.json` e envie uma tag correspondente, por exemplo `v1.0.2`. O GitHub Actions compila o executável com o ícone e cria o Release com apenas `Sincronizacao.exe` como asset; o SHA-256 fica no texto do Release. O primeiro executável com o atualizador precisa ser instalado manualmente uma vez, pois versões anteriores não têm o mecanismo de atualização.
+Para publicar uma versão, atualize a versão em `package.json` e `package-lock.json` e envie uma tag correspondente, por exemplo `v1.0.3`. O GitHub Actions compila o executável com o ícone e cria o Release com apenas `Sincronizacao.exe` como asset; o SHA-256 fica no texto do Release.
+
+As versões até `1.0.2` não conseguem ler a versão instalada corretamente e, por isso, não atualizam automaticamente. Instale o `Sincronizacao.exe` da versão `1.0.3` manualmente uma vez; as versões seguintes poderão ser aplicadas pelo atualizador automático.
 
 ## Configuração
 
