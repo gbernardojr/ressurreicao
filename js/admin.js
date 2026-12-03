@@ -891,14 +891,24 @@ async function adminCriarContaAuth() {
     var sb = getSupabase();
     if (!sb) throw new Error('Erro de conexão com o Supabase.');
 
-    var caracteres = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
-    var valores = new Uint8Array(12);
+    var consoantes = 'BCDFGHJKLMNPRSTV';
+    var vogais = 'AEIOU';
+    var valores = new Uint32Array(1);
     if (!window.crypto || !window.crypto.getRandomValues) {
       throw new Error('Não foi possível gerar uma senha temporária segura neste navegador.');
     }
-    window.crypto.getRandomValues(valores);
-    var tempSenha = 'Tmp!' + Array.from(valores, function(valor) {
-      return caracteres[valor % caracteres.length];
+    var indiceAleatorio = function(tamanho) {
+      var limite = Math.floor(0x100000000 / tamanho) * tamanho;
+      do {
+        window.crypto.getRandomValues(valores);
+      } while (valores[0] >= limite);
+      return valores[0] % tamanho;
+    };
+    var tempSenha = Array.from({ length: 2 }, function() {
+      return consoantes[indiceAleatorio(consoantes.length)] +
+        vogais[indiceAleatorio(vogais.length)];
+    }).join('') + Array.from({ length: 4 }, function() {
+      return String(indiceAleatorio(10));
     }).join('');
 
     var resultado = await sb.rpc('admin_definir_credencial', {
