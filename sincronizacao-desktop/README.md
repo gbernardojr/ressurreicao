@@ -7,6 +7,7 @@ Projeto separado da pasta `sincronizacao/`. O código original **não é alterad
 ```
 sincronizacao-desktop/
 ├── src/                  # cópia do serviço atual
+│   └── assets/           # cópia do logotipo do painel para o executável
 ├── package.json          # dependências + script de build
 ├── README.md
 └── dist/
@@ -31,7 +32,7 @@ npm install
 npm run build
 ```
 
-Saída: `dist/Sincronizacao.exe` (target `node22-win-x64`).
+Saída: `dist/Sincronizacao.exe` (target `node22-win-x64`), com o mesmo logotipo azul do painel aplicado como ícone do Windows.
 
 ## Executar
 
@@ -47,7 +48,7 @@ Ao iniciar, o executável consulta o último GitHub Release deste repositório. 
 
 O mecanismo exige uma conexão com a internet e permissão de escrita na pasta do executável. Se a consulta, o download ou a validação falhar, a versão instalada continua em execução. A troca é feita por um processo auxiliar do Windows após o encerramento do executável atual; a nova instância ignora a checagem uma única vez para não entrar em loop.
 
-Para publicar uma versão, atualize a versão em `package.json` e `package-lock.json` e envie uma tag correspondente, por exemplo `v1.0.2`. O GitHub Actions compila o executável e cria o Release com apenas `Sincronizacao.exe` como asset; o SHA-256 fica no texto do Release. O primeiro executável com o atualizador precisa ser instalado manualmente uma vez, pois versões anteriores não têm o mecanismo de atualização.
+Para publicar uma versão, atualize a versão em `package.json` e `package-lock.json` e envie uma tag correspondente, por exemplo `v1.0.2`. O GitHub Actions compila o executável com o ícone e cria o Release com apenas `Sincronizacao.exe` como asset; o SHA-256 fica no texto do Release. O primeiro executável com o atualizador precisa ser instalado manualmente uma vez, pois versões anteriores não têm o mecanismo de atualização.
 
 ## Configuração
 

@@ -35,6 +35,8 @@
 !/sincronizacao-desktop/package.json
 !/sincronizacao-desktop/package-lock.json
 !/sincronizacao-desktop/README.md
+!/sincronizacao-desktop/scripts
+!/sincronizacao-desktop/scripts/**
 !/sincronizacao-desktop/src
 !/sincronizacao-desktop/src/**
 
